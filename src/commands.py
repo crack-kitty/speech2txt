@@ -1,5 +1,6 @@
 """Voice command processor — detects and executes spoken commands."""
 
+import re
 from typing import Optional
 
 from injector import inject_text, send_key, send_hotkey, send_backspaces
@@ -49,6 +50,13 @@ PUNCTUATION_MAP = {
     "hyphen": "-",
     "dash": " — ",
     "ellipsis": "...",
+}
+
+# Match only standalone words, so "command" doesn't become ",nd" and
+# "comma-separated" or "period's" are left alone.
+_PUNCTUATION_PATTERNS = {
+    word: re.compile(rf"(?<![\w-]){re.escape(word)}(?!\w|['’-]\w)")
+    for word in PUNCTUATION_MAP
 }
 
 # Merge all exact-match command dicts
@@ -124,10 +132,11 @@ class VoiceCommandProcessor:
             idx = 0
             new_result = ""
             while idx < len(lower):
-                found = lower.find(word, idx)
-                if found == -1:
+                match = _PUNCTUATION_PATTERNS[word].search(lower, idx)
+                if match is None:
                     new_result += result[idx:]
                     break
+                found = match.start()
                 new_result += result[idx:found]
                 # Remove leading space before punctuation if symbol doesn't start with space
                 if new_result.endswith(" ") and not symbol.startswith(" "):

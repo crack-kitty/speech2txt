@@ -126,6 +126,31 @@ class TestPunctuation:
         mock_inject.assert_called_once_with("Wow!")
 
 
+class TestPunctuationInsideWords:
+    """Punctuation words inside longer words must not be replaced."""
+
+    @pytest.mark.parametrize("text", [
+        "Run the command now",
+        "Command",
+        "These commands and the commander",
+        "Open the dashboard",
+        "A periodic check of both periods",
+        "The colonel left the colony",
+        "It is hyphenated",
+        "A comma-separated list",
+        "That period's results",
+    ])
+    @patch("commands.inject_text")
+    def test_word_left_alone(self, mock_inject, processor, text):
+        processor.process(text)
+        mock_inject.assert_called_once_with(text)
+
+    @patch("commands.inject_text")
+    def test_command_and_spoken_comma_together(self, mock_inject, processor):
+        processor.process("Run the command comma then stop period")
+        mock_inject.assert_called_once_with("Run the command, then stop.")
+
+
 class TestLiteralPrefix:
     """Test the 'literal' escape prefix."""
 
